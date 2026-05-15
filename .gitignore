@@ -1,0 +1,11 @@
+# Ignore user-specific data
+searxng/searxng/*.db
+searxng/searxng/*.db-*
+
+# OS files
+.DS_Store
+*.swp
+*.swo
+
+# Environment overrides (user-specific)
+.env.local
