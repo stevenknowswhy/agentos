@@ -3,14 +3,64 @@ services:
     container_name: searxng
     image: searxng/searxng:latest
     ports:
-      - "8888:8080"
+      - "${SEARXNG_PORT:-8888}:8080"
     volumes:
-      - /Users/stephenstokes/searxng-setup/searxng:/etc/searxng:rw
+      - /Users/stephenstokes/.agentos/services/searxng:/etc/searxng:rw
     environment:
-      - SEARXNG_HOSTNAME=localhost:8888/
+      - SEARXNG_HOSTNAME=localhost:${SEARXNG_PORT:-8888}/
     restart: unless-stopped
     logging:
       driver: "json-file"
       options:
         max-size: "1m"
         max-file: "1"
+
+  mcp-server:
+    build:
+      context: ./services/mcp
+    image: second-brain-mcp:latest
+    container_name: brain-mcp
+    ports:
+      - "${MCP_PORT:-8811}:8811"
+    volumes:
+      - ${VAULT_PATH:-/Volumes/Elements/LifeOS}:/vault:rw
+    environment:
+      - VAULT_PATH=/vault
+    restart: unless-stopped
+
+  vault-watcher:
+    build:
+      context: ./services/watcher
+    image: second-brain-watcher:latest
+    container_name: brain-watcher
+    ports:
+      - "${WATCHER_PORT:-8814}:8814"
+    volumes:
+      - ${VAULT_PATH:-/Volumes/Elements/LifeOS}:/vault:ro
+    environment:
+      - VAULT_PATH=/vault
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8814/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  version-watcher:
+    build:
+      context: ./services/version-watcher
+    image: second-brain-version-watcher:latest
+    container_name: brain-version-watcher
+    ports:
+      - "${VERSION_WATCHER_PORT:-8815}:8815"
+    volumes:
+      - ./versions:/versions
+    environment:
+      - CHECK_INTERVAL_HOURS=${VERSION_CHECK_HOURS:-6}
+      - VERSIONS_DIR=/versions
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8815/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

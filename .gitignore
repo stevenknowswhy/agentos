@@ -1,11 +1,15 @@
-# Ignore user-specific data
-searxng/searxng/*.db
-searxng/searxng/*.db-*
+# Snapshots contain database dumps
+backups/
+
+# Environment overrides (user-specific)
+.env
+.env.local
 
 # OS files
 .DS_Store
 *.swp
 *.swo
 
-# Environment overrides (user-specific)
-.env.local
+# SearXNG runtime data
+services/searxng/*.db
+services/searxng/*.db-*
